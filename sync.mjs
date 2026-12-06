@@ -24,8 +24,17 @@ let shopTok;
 async function gql(query, variables, mutate = false) {
   // Cloud: Admin API diretta (SHOPIFY_ADMIN_TOKEN, oppure SHOPIFY_CLIENT_ID + SHOPIFY_CLIENT_SECRET). Locale: Shopify CLI.
   if (process.env.SHOPIFY_ADMIN_TOKEN || process.env.SHOPIFY_CLIENT_ID) {
-    shopTok ??= process.env.SHOPIFY_ADMIN_TOKEN || (await (await fetch(`https://${STORE}/admin/oauth/access_token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_id: process.env.SHOPIFY_CLIENT_ID, client_secret: process.env.SHOPIFY_CLIENT_SECRET, grant_type: 'client_credentials' }) })).json()).access_token;
-    if (!shopTok) throw new Error('Token Shopify non ottenuto: controlla SHOPIFY_CLIENT_ID/SECRET.');
+    if (!shopTok) {
+      if (process.env.SHOPIFY_ADMIN_TOKEN) shopTok = process.env.SHOPIFY_ADMIN_TOKEN.trim();
+      else {
+        const tr = await fetch(`https://${STORE}/admin/oauth/access_token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_id: process.env.SHOPIFY_CLIENT_ID.trim(), client_secret: process.env.SHOPIFY_CLIENT_SECRET.trim(), grant_type: 'client_credentials' }) });
+        const tt = await tr.text();
+        let tj; try { tj = JSON.parse(tt); } catch { throw new Error(`Shopify token: risposta non JSON (HTTP ${tr.status}, ${tr.headers.get('content-type')}): ${tt.replace(/\s+/g, ' ').slice(0, 200)}`); }
+        if (!tj.access_token) throw new Error(`Shopify token: ${tt.slice(0, 200)}`);
+        if (!tj.scope) throw new Error('Il token Shopify non ha permessi (scope vuoto): nella Dev Dashboard aggiungi read_products e write_products, rilascia la versione e installa la app sul negozio.');
+        shopTok = tj.access_token;
+      }
+    }
     const r = await (await fetch(`https://${STORE}/admin/api/2025-10/graphql.json`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-shopify-access-token': shopTok }, body: JSON.stringify({ query, variables }) })).json();
     if (r.errors) throw new Error(JSON.stringify(r.errors));
     return r.data;

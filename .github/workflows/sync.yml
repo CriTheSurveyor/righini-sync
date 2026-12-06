@@ -1,0 +1,30 @@
+name: Sync indicizzazione
+on:
+  schedule:
+    - cron: '0 2 * * *'   # ogni notte (UTC)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Sincronizza seo.indicizzato
+        env:
+          SC_KEY_JSON: ${{ secrets.SC_KEY_JSON }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          STATE_FILE: indicizzazione-stato.json
+        run: node sync.mjs --source=api --apply
+      - name: Salva lo stato
+        run: |
+          git config user.name "sync-bot"
+          git config user.email "sync-bot@users.noreply.github.com"
+          git add indicizzazione-stato.json
+          git diff --staged --quiet || (git commit -m "Aggiorna stato indicizzazione" && git push)

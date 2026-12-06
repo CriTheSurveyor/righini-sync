@@ -1,7 +1,7 @@
 name: Sync indicizzazione
 on:
   schedule:
-    - cron: '0 2 * * *'   # ogni notte (UTC)
+    - cron: '0 10 * * *'   # 10:00 UTC = 11:00 Italia, dopo il reset della quota Google (09:00)
   workflow_dispatch: {}
 permissions:
   contents: write

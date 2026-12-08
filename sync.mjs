@@ -35,9 +35,12 @@ async function gql(query, variables, mutate = false) {
         shopTok = tj.access_token;
       }
     }
-    const r = await (await fetch(`https://${STORE}/admin/api/2025-10/graphql.json`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-shopify-access-token': shopTok }, body: JSON.stringify({ query, variables }) })).json();
-    if (r.errors) throw new Error(JSON.stringify(r.errors));
-    return r.data;
+    for (let t = 0; ; t++) {
+      const r = await (await fetch(`https://${STORE}/admin/api/2025-10/graphql.json`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-shopify-access-token': shopTok }, body: JSON.stringify({ query, variables }) })).json();
+      if (r.errors?.some(e => e.extensions?.code === 'THROTTLED') && t < 8) { await new Promise(ok => setTimeout(ok, 2000 * (t + 1))); continue; }
+      if (r.errors) throw new Error(JSON.stringify(r.errors));
+      return r.data;
+    }
   }
   const q = path.join(tmp, 'q.graphql'), v = path.join(tmp, 'v.json');
   fs.writeFileSync(q, query);

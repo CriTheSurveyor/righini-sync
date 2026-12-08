@@ -23,6 +23,7 @@ jobs:
           STATE_FILE: indicizzazione-stato.json
         run: node sync.mjs --source=api --apply
       - name: Salva lo stato
+        if: always()
         run: |
           git config user.name "sync-bot"
           git config user.email "sync-bot@users.noreply.github.com"
